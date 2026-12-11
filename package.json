@@ -1,0 +1,82 @@
+{
+  "name": "zlt-arm-control",
+  "productName": "ArmPilot Control",
+  "version": "2.1.15",
+  "description": "AI robotic-arm phone clicker control center — Electron rewrite of the original PySide6 client",
+  "main": "main.js",
+  "author": "Niaozun",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "obf": "node build/obfuscate.js --do",
+    "restore": "node build/obfuscate.js --restore",
+    "dist": "node build/obfuscate.js --do && electron-builder --win nsis && node build/obfuscate.js --restore"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "javascript-obfuscator": "^5.7.0"
+  },
+  "dependencies": {
+    "serialport": "^12.0.0",
+    "tesseract.js": "^5.1.1"
+  },
+  "build": {
+    "appId": "com.niaozun.armpilot.control",
+    "productName": "ArmPilot Control",
+    "electronDist": "node_modules/electron/dist",
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/serialport/**",
+      "**/node_modules/@serialport/**",
+      "**/node_modules/tesseract.js/**",
+      "**/node_modules/tesseract.js-core/**",
+      "**/node_modules/wasm-feature-detect/**",
+      "**/node_modules/is-url/**",
+      "**/node_modules/node-fetch/**",
+      "**/node_modules/whatwg-url/**",
+      "**/node_modules/xhr2-cookies/**"
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/service",
+        "to": "service",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "vendor/driver",
+        "to": "driver",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "vendor/ime",
+        "to": "ime",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ArmPilot Control",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

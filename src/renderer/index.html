@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://*.googleapis.com;" />
+  <title>ArmPilot Control</title>
+  <link rel="stylesheet" href="styles.css?v=20260914i" />
+</head>
+<body>
+  <!-- animated backdrop -->
+  <div class="backdrop">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- title bar -->
+  <header id="titlebar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" class="brand-icon"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.5 6.5 19.5l1-6.3L3 8.9 9 8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>ArmPilot <em>Control</em><span class="brand-suffix">-Niaozun</span><span class="brand-ver" id="appVer"></span></span>
+    </div>
+    <div class="tb-actions">
+      <select id="langSelect" class="chip" title="Language"></select>
+      <button id="btnLangEdit" class="chip le-open" title="语言编辑 / Edit language text">✎</button>
+      <div class="win-btns">
+        <button id="btnMin" class="wbtn"><svg viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button id="btnMax" class="wbtn"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button id="btnClose" class="wbtn close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div id="shell">
+    <!-- sidebar -->
+    <nav id="sidebar">
+      <!-- 设备连接：常驻侧栏顶部，任意页面可直接连接/断开 -->
+      <div class="side-conn">
+        <div class="sc-cap" data-i18n="dash.connect">Device Connection</div>
+        <div class="sc-row">
+          <select id="armSelect"></select>
+          <button class="btn ghost sm" id="btnRefreshArms" data-i18n="act.refresh">Refresh</button>
+        </div>
+        <div class="sc-noarm" id="noArmHint" style="display:none">
+          <span data-i18n="arm.notFound">No arm port found. Install the CH340 driver, replug USB, then refresh.</span>
+          <button class="btn ghost xs" id="btnInstallCh340" data-i18n="arm.installDriver">Install CH340 driver</button>
+        </div>
+        <div class="sc-row">
+          <button class="btn primary" id="btnConnect" data-i18n="act.connect">Connect</button>
+          <button class="btn danger" id="btnDisconnect" disabled data-i18n="act.disconnect">Disconnect</button>
+        </div>
+        <div class="sc-row">
+          <button class="btn ghost sm" id="btnNewConn" data-i18n="act.newConn" style="width:100%">New Connection</button>
+        </div>
+      </div>
+      <button class="nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span data-i18n="nav.dashboard">Dashboard</span>
+      </button>
+      <button class="nav-item" data-page="manual">
+        <svg viewBox="0 0 24 24"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-3.5a1.5 1.5 0 0 1 3 0V11m0-2a1.5 1.5 0 0 1 3 0v5c0 4-2.5 7-6.5 7S5 18 4 14.5l-1-3.2a1.4 1.4 0 0 1 2.6-1L7 13"/></svg>
+        <span data-i18n="nav.manual">Manual Test</span>
+      </button>
+      <button class="nav-item" data-page="kbconfig">
+        <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span data-i18n="nav.kbconfig">Keyboard</span>
+      </button>
+      <button class="nav-item" data-page="record">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></svg>
+        <span data-i18n="nav.record">Script Recorder</span>
+      </button>
+      <button class="nav-item" data-page="maker">
+        <svg viewBox="0 0 24 24"><path d="M13.5 3l7.5 7.5-3 3L10.5 6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 9.5L3.5 16a2.1 2.1 0 0 0 3 3L13 12.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span data-i18n="nav.maker">Script Maker</span>
+      </button>
+      <button class="nav-item" data-page="aitask">
+        <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><path d="M12 3v3M8.5 18l-1.5 3M15.5 18l1.5 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span data-i18n="nav.aitask">AI Tasks</span>
+      </button>
+      <button class="nav-item" data-page="ai">
+        <svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 0 1 4 4v1a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-1a3 3 0 0 1 3-3V7a4 4 0 0 1 4-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="11" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r="1.3" fill="currentColor" stroke="none"/></svg>
+        <span data-i18n="nav.ai">AI Config</span>
+      </button>
+      <button class="nav-item" data-page="logs">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg>
+        <span data-i18n="nav.logs">Logs</span>
+      </button>
+      <button class="nav-item" data-page="help">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.8.35-1.1.9-1.1 1.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <span data-i18n="nav.help">Help</span>
+      </button>
+      <!-- 底部固定：Bug反馈 / 二次开发 -->
+      <button class="nav-item nav-push" data-page="dev">
+        <svg viewBox="0 0 24 24"><path d="M8 6l-4 6 4 6M16 6l4 6-4 6M13 5l-2 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="nav.dev">Bugs &amp; Custom Dev</span>
+      </button>
+      <div class="sidebar-foot">
+        <div class="conn-dot" id="connDot"></div>
+        <span id="connLabel" data-i18n="state.offline">Offline</span>
+      </div>
+    </nav>
+
+    <!-- main -->
+    <main id="main">
+
+      <!-- 未连接蒙层 -->
+      <div id="disconnMask" class="disconn-mask">
+        <div class="disconn-card">
+          <div class="disconn-icon">🔗</div>
+          <div class="disconn-title" data-i18n="disconn.title">设备未连接</div>
+          <div class="disconn-sub" data-i18n="disconn.sub">请在左侧导航顶部选择机械臂并点击「连接设备」，连接成功后即可使用全部功能。</div>
+        </div>
+      </div>
+
+      <!-- ============ DASHBOARD ============ -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head">
+          <h1 data-i18n="dash.title">Slot Setup</h1>
+          <p class="sub" data-i18n="dash.sub">Connect the arm, jog to locate the phone, capture &amp; save slot parameters.</p>
+        </div>
+
+        <!-- 状态条：横跨全宽，避免左栏三列挤压 -->
+        <div class="card status-row dash-status">
+          <div class="stat" id="statService">
+            <div class="stat-ico">
+              <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="7" rx="2"/><rect x="2" y="13" width="20" height="7" rx="2"/><circle cx="6" cy="7.5" r="1" class="fill"/><circle cx="6" cy="16.5" r="1" class="fill"/></svg>
+            </div>
+            <div>
+              <b data-i18n="dash.service">JxbService</b>
+              <span id="serviceState" class="tag warn">--</span>
+            </div>
+            <button class="btn ghost icon-btn" id="btnRestartSvc" title="Restart service">
+              <svg viewBox="0 0 24 24"><path d="M20 11A8 8 0 1 0 4.5 15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="btn primary sm" id="btnInstallSvc" style="display:none;margin-left:6px" data-i18n="svc.install">Install driver</button>
+          </div>
+          <div class="stat" id="statArm">
+            <div class="stat-ico">
+              <svg viewBox="0 0 24 24"><path d="M4 20h6M7 20v-5l4-6 3 2-3 5h6l3-6"/><circle cx="7" cy="7" r="3"/></svg>
+            </div>
+            <div>
+              <b data-i18n="dash.arm">Arm</b>
+              <span id="armState" class="tag warn">--</span>
+            </div>
+          </div>
+          <div class="stat">
+            <div class="stat-ico">
+              <svg viewBox="0 0 24 24"><path d="M5 4h14v13H5zM9 21h6M12 17v4"/></svg>
+            </div>
+            <div>
+              <b data-i18n="dash.slot">Phone slot</b>
+              <span id="slotState" class="tag">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-grid3">
+          <!-- ======== col-left : 机位 + 方向键定位 ======== -->
+          <div class="col-left">
+            <!-- 手机机位（独立卡片） -->
+            <div class="card">
+              <div class="card-title" data-i18n="dash.slotSelect">Phone slot</div>
+              <div class="slot-row">
+                <div class="slot-btns" id="slotBtns"></div>
+                <button class="btn ghost sm" id="btnNewSlot" data-i18n="act.newSlot">+ New</button>
+                <button class="btn danger sm" id="btnDelSlot" data-i18n="act.delSlot">Delete</button>
+              </div>
+            </div>
+
+            <!-- AI auto-calibration -->
+            <div class="card">
+              <div class="card-title"><span data-i18n="slot.aiAutoTitle">🤖 AI 自动配置机位</span></div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div data-i18n="slot.aiAutoSub" style="font-size:12px;color:var(--muted);line-height:1.6;">
+                  机械臂按 50px 步长扫描全局运动包络范围，AI 识别手机数量并自动为每部手机创建机位，填写屏幕边界、图像中心、键盘区域、导航键坐标、系统类型。
+                </div>
+                <div class="row gap">
+                  <button class="btn primary" id="btnAiAutoCalib" data-i18n="slot.aiAutoStart">开始 AI 自动配置</button>
+                  <button class="btn ghost" id="btnAiStop" style="display:none;" data-i18n="act.stop">停止</button>
+                </div>
+                <div id="aiProgress" style="font-size:11.5px;color:var(--muted);min-height:18px;"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title" style="display:flex;align-items:center;gap:10px"><span data-i18n="ctrl.dpad">Jog (mm)</span><div class="pos-badge" title="当前坐标 (mm)"><span id="posX">0.0</span><i>,</i><span id="posY">0.0</span></div></div>
+              <div class="dpad">
+                <button class="btn tile dp dp-up" data-dx="0" data-dy="-1">↑</button>
+                <button class="btn tile dp dp-left" data-dx="-1" data-dy="0">←</button>
+                <button class="btn tile dp dp-right" data-dx="1" data-dy="0">→</button>
+                <button class="btn tile dp dp-down" data-dx="0" data-dy="1">↓</button>
+                <button class="btn primary dp-click" id="btnClickHere" data-i18n="ctrl.click">Click</button>
+                <button class="btn ghost dp-pendown" id="btnPenDown" data-i18n="ctrl.penDown">Pen down</button>
+                <button class="btn ghost dp-penup" id="btnPenUp" data-i18n="ctrl.penUp">Pen up</button>
+                <button class="btn ghost dp-home" id="gHome"><svg viewBox="0 0 24 24" style="width:16px;height:16px;vertical-align:-3px"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span data-i18n="gest.home">Home</span></button>
+              </div>
+              <div class="form-grid">
+                <label data-i18n="ctrl.step">Step</label>
+                <div class="seg-group" id="stepSel">
+                  <button type="button" class="seg-btn" data-v="0.1">0.1</button>
+                  <button type="button" class="seg-btn" data-v="0.5">0.5</button>
+                  <button type="button" class="seg-btn active" data-v="1">1</button>
+                  <button type="button" class="seg-btn" data-v="5">5</button>
+                  <button type="button" class="seg-btn" data-v="10">10</button>
+                </div>
+                <label data-i18n="ctrl.depth">Pen depth (mm)</label>
+                <div class="seg-group" id="depthInput">
+                  <button type="button" class="seg-btn active" data-v="4.5">4.5</button>
+                  <button type="button" class="seg-btn" data-v="5.5">5.5</button>
+                  <button type="button" class="seg-btn" data-v="6.5">6.5</button>
+                  <button type="button" class="seg-btn" data-v="7.5">7.5</button>
+                  <button type="button" class="seg-btn" data-v="8.5">8.5</button>
+                  <input id="depthManual" class="seg-num" type="number" step="0.1" min="0.1" max="15" placeholder="&#8804;15" />
+                </div>
+              </div>
+              <button class="btn primary wide" id="btnSaveCfg" style="margin-top:12px" data-i18n="act.save">Save slot</button>
+            </div>
+
+            <div class="card">
+              <div class="card-title" data-i18n="script.title">Script Parameters</div>
+              <div class="two-col-fields">
+                <label class="mini-field"><span data-i18n="script.platform">Phone platform</span>
+                  <select id="f_platform">
+                    <option value="">--</option>
+                    <option value="安卓" data-i18n="script.android">Android</option>
+                    <option value="苹果" data-i18n="script.ios">iOS</option>
+                    <option value="鸿蒙" data-i18n="script.harmony">HarmonyOS</option>
+                  </select>
+                </label>
+                <label class="mini-field"><span data-i18n="script.running">Running flag</span>
+                  <select id="f_running">
+                    <option value="true">true</option>
+                    <option value="false">false</option>
+                  </select>
+                </label>
+                <label class="mini-field"><span>Back</span><input id="f_back" placeholder="x, y" /></label>
+                <label class="mini-field"><span>Home</span><input id="f_home" placeholder="x, y" /></label>
+                <label class="mini-field"><span>Menu</span><input id="f_menu" placeholder="x, y" /></label>
+                <label class="mini-field"><span data-i18n="script.killall">Kill-all</span><input id="f_kill" placeholder="x, y" /></label>
+              </div>
+              <div class="row gap">
+                <button class="btn tool sm" data-pick="back键坐标___">⌖ Back</button>
+                <button class="btn tool sm" data-pick="home键坐标___">⌖ Home</button>
+                <button class="btn tool sm" data-pick="menu键坐标___">⌖ Menu</button>
+                <button class="btn tool sm" data-pick="后台全杀键坐标___">⌖ <span data-i18n="script.killall">Kill-all</span></button>
+              </div>
+              <div class="hint" data-i18n="script.hint">Use the pick buttons or type coordinates manually. Saved with the slot profile.</div>
+            </div>
+          </div>
+
+          <!-- ======== col-center : 摄像头 ======== -->
+          <div class="col-center">
+            <div class="card cam-card">
+              <div class="card-title row spread">
+                <span data-i18n="cam.title">Live Camera</span>
+                <div class="row">
+                  <select id="camSelect" class="sm"></select>
+                  <button class="btn ghost sm" id="btnCamAf" title="Auto focus on/off">AF</button>
+                  <button class="btn ghost sm" id="btnCamExp" title="Exposure auto/manual">EXP</button>
+                  <button class="btn ghost sm" id="btnFrameSize" title="修改画面分辨率（像素坐标系）">540×960</button>
+                  <button class="btn ghost sm" id="btnCamToggle" data-i18n="cam.start">Start</button>
+                </div>
+              </div>
+              <div class="cam-stage" id="camStage">
+                <video id="camVideo" autoplay muted playsinline></video>
+                <canvas id="camCanvas" width="540" height="960"></canvas>
+                <div class="cam-crosshair" id="camCross"><span></span><span></span></div>
+                <div class="pick-banner" id="pickBanner"></div>
+                <div class="cam-empty" id="camEmpty" data-i18n="cam.empty">Camera is off</div>
+              </div>
+              <div class="row spread pxmm">
+                <span id="pxLabel">PX: (--, --)</span>
+                <span id="mmLabel">MM: (--, --)</span>
+              </div>
+              <div class="hint" data-i18n="cam.hint">Left-click: tap · right-drag: manual pen stroke · middle-click: repeated tap</div>
+            </div>
+
+            <div class="card">
+              <div class="card-title" data-i18n="calib.values">Current Profile (JSON)</div>
+              <pre class="json-view" id="cfgView">--</pre>
+            </div>
+          </div>
+
+          <!-- ======== col-right : 全局设置 + 标定 + 保存 ======== -->
+          <div class="col-right">
+            <!-- 全局设置（整机参数 + 触控笔一次性标定）：与实时画面同页，取点/拖框无需弹窗 -->
+            <div class="card gcard">
+              <div class="card-title gcard-head">
+                <span data-i18n="dash.global">Global Settings</span>
+                <span id="globalState" class="tag warn">--</span>
+              </div>
+              <div class="gcard-env">
+                <label><span data-i18n="dash.envX">X max</span><input id="gEnvX" type="number" min="1" max="499" /></label>
+                <label><span data-i18n="dash.envY">Y max</span><input id="gEnvY" type="number" min="1" max="499" /></label>
+              </div>
+              <div class="gcal-grid">
+                <button class="btn tool" id="gBtnImg" type="button" data-i18n="global.imgBtn">图像中心</button>
+                <button class="btn tool" id="gBtnPen" type="button" data-i18n="global.penBtn">触控笔中心</button>
+                <button class="btn tool" id="gBtnRuler" type="button" data-i18n="global.rulerBtn">标尺卡 50mm</button>
+              </div>
+              <div class="gcal-vals">
+                <label><span data-i18n="global.imgPx">图像中心 (px)</span><b id="gValImg">--</b></label>
+                <label><span data-i18n="global.penMm">触控笔中心 (mm)</span><b id="gValPen">--</b></label>
+                <label><span data-i18n="global.rulerPx">标尺卡 (px)</span><b id="gValRuler">--</b></label>
+              </div>
+              <!-- HOME 偏移：新版已改为自动学习（main phone:write），界面不再展示。
+                   保留隐藏输入仅为兼容 app.legacy.js 对 #gOffX/#gOffY 的引用，勿删。 -->
+              <div class="gcard-off" style="display:none">
+                <span data-i18n="global.homeOffset">HOME 停靠偏移 (mm)</span>
+                <input id="gOffX" type="number" step="0.1" title="图像中心(HOME) − 触控笔中心 X" />
+                <input id="gOffY" type="number" step="0.1" title="图像中心(HOME) − 触控笔中心 Y" />
+              </div>
+              <div class="hint" data-i18n="global.penHintShort">整机标定一次：① 画面点屏幕中心 → ② 点动笔尖到中心后捕捉 → ③ 拖选 50mm 标尺卡。之后新机位只需点图像中心。</div>
+              <button class="btn primary wide gcard-save" id="btnGlobalSave" data-i18n="global.save">保存并应用全部机位</button>
+              <div class="modal-err" id="globalErr"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title" data-i18n="calib.regions">Region Tools</div>
+              <div class="tool-list">
+                <button class="btn tool" data-rect="卡饭输入法键盘像素数据" data-i18n="calib.keyboard">Kafan keyboard rect</button>
+                <button class="btn tool" data-rect="手机屏幕像素区域" data-i18n="calib.screen">Phone screen region</button>
+                <button class="btn tool" data-rect="游戏像素区域" data-i18n="calib.game">Game region</button>
+              </div>
+              <div class="rect-info" id="rectInfo">
+                <div class="rect-info-pane" data-info="卡饭输入法键盘像素数据">
+                  <div class="rect-info-title">卡饭键盘区域（拖框自动更新，px）</div>
+                  <div class="rect-dims">
+                    <span>W: <b data-dim="kbW">--</b></span>
+                    <span>H: <b data-dim="kbH">--</b></span>
+                    <span>LT: <b data-dim="kbLt">--</b></span>
+                    <span>RB: <b data-dim="kbRb">--</b></span>
+                  </div>
+                </div>
+                <div class="rect-info-pane" data-info="手机屏幕像素区域">
+                  <div class="rect-info-title">手机屏幕区域（拖框自动更新，px）</div>
+                  <div class="rect-dims">
+                    <span>LT: <b data-dim="scrLt">--</b></span>
+                    <span>RB: <b data-dim="scrRb">--</b></span>
+                    <span>W: <b data-dim="scrW">--</b></span>
+                    <span>H: <b data-dim="scrH">--</b></span>
+                  </div>
+                </div>
+                <div class="rect-info-pane" data-info="游戏像素区域">
+                  <div class="rect-info-title" data-i18n="calib.gameSize">游戏区域（拖框自动更新，px）</div>
+                  <div class="rect-dims">
+                    <span>LT: <b data-dim="bgameLt">--</b></span>
+                    <span>RB: <b data-dim="bgameRb">--</b></span>
+                    <span>W: <b data-dim="bgameW">--</b></span>
+                    <span>H: <b data-dim="bgameH">--</b></span>
+                  </div>
+                </div>
+              </div>
+              <div class="card-title" style="margin-top:16px" data-i18n="calib.capture">Capture Arm Position</div>
+              <div class="cap-grid">
+                <button class="btn tool" data-cap="图像中心" data-i18n="calib.imageCenter">Image center</button>
+                <button class="btn tool" data-cap="触控笔可控区最左侧位置___" data-i18n="calib.left">Region left</button>
+                <button class="btn tool" data-cap="触控笔可控区最顶部位置___" data-i18n="calib.top">Region top</button>
+                <button class="btn tool" data-cap="触控笔可控区最右侧位置___" data-i18n="calib.right">Region right</button>
+                <button class="btn tool" data-cap="触控笔可控区最底部位置___" data-i18n="calib.bottom">Region bottom</button>
+              </div>
+              <div class="rect-info" id="capInfo">
+                <div class="rect-info-pane" data-cap="图像中心">
+                  <div class="rect-info-title" data-i18n="calib.imgCentreHint">图像中心：在画面上点击手机屏幕中心保存（触控笔中心由全局标定自动推导）</div>
+                  <div class="rect-dims">
+                    <span>当前(px): <b data-capdim="imgPx">--</b></span>
+                    <span>当前(mm): <b data-capdim="imgMm">--</b></span>
+                  </div>
+                </div>
+                <div class="rect-info-pane" data-cap="触控笔可控区最左侧位置___">
+                  <div class="rect-info-title" data-i18n="calib.regionHint">可控区：在画面上点击边缘，自动换算触控笔坐标</div>
+                  <div class="rect-dims">
+                    <span>已存(mm): <b data-capdim="cur">--</b></span>
+                    <span>设置(mm): <b data-capdim="est">--</b></span>
+                    <span>实际(mm): <b data-capdim="act">--</b></span>
+                    <span>偏移(mm): <b data-capdim="off">--</b></span>
+                  </div>
+                </div>
+                <div class="rect-info-pane" data-cap="触控笔可控区最顶部位置___">
+                  <div class="rect-info-title" data-i18n="calib.regionHint">可控区：在画面上点击边缘，自动换算触控笔坐标</div>
+                  <div class="rect-dims">
+                    <span>已存(mm): <b data-capdim="cur">--</b></span>
+                    <span>设置(mm): <b data-capdim="est">--</b></span>
+                    <span>实际(mm): <b data-capdim="act">--</b></span>
+                    <span>偏移(mm): <b data-capdim="off">--</b></span>
+                  </div>
+                </div>
+                <div class="rect-info-pane" data-cap="触控笔可控区最右侧位置___">
+                  <div class="rect-info-title" data-i18n="calib.regionHint">可控区：在画面上点击边缘，自动换算触控笔坐标</div>
+                  <div class="rect-dims">
+                    <span>已存(mm): <b data-capdim="cur">--</b></span>
+                    <span>设置(mm): <b data-capdim="est">--</b></span>
+                    <span>实际(mm): <b data-capdim="act">--</b></span>
+                    <span>偏移(mm): <b data-capdim="off">--</b></span>
+                  </div>
+                </div>
+                <div class="rect-info-pane" data-cap="触控笔可控区最底部位置___">
+                  <div class="rect-info-title" data-i18n="calib.regionHint">可控区：在画面上点击边缘，自动换算触控笔坐标</div>
+                  <div class="rect-dims">
+                    <span>已存(mm): <b data-capdim="cur">--</b></span>
+                    <span>设置(mm): <b data-capdim="est">--</b></span>
+                    <span>实际(mm): <b data-capdim="act">--</b></span>
+                    <span>偏移(mm): <b data-capdim="off">--</b></span>
+                  </div>
+                </div>
+              </div>
+              <div class="hint" id="calibHint" data-i18n="calib.hint">Pick a tool, then interact with the camera feed.</div>
+            </div>
+
+            <div class="card">
+              <div class="card-title" data-i18n="calib.numeric">Numeric Parameters</div>
+              <div class="form-grid">
+                <label data-i18n="calib.res">资源号 (hco)</label>
+                <input id="f_hco" type="number" />
+                <label data-i18n="calib.penCenterXY">Pen centre X / Y (mm)</label>
+                <div class="row"><input id="f_penX" type="number" step="0.1" /><input id="f_penY" type="number" step="0.1" /></div>
+                <label data-i18n="calib.imageCenterXY">Image centre X / Y (mm)</label>
+                <div class="row"><input id="f_imgX" type="number" step="0.1" /><input id="f_imgY" type="number" step="0.1" /></div>
+                <label data-i18n="calib.region">Controllable region L / T / R / B (mm)</label>
+                <div class="row">
+                  <input id="f_rL" type="number" step="0.1" />
+                  <input id="f_rT" type="number" step="0.1" />
+                  <input id="f_rR" type="number" step="0.1" />
+                  <input id="f_rB" type="number" step="0.1" />
+                </div>
+                <label data-i18n="calib.dropMin">Drop distance min (mm)</label>
+                <input id="f_dropMin" type="number" step="0.1" />
+                <label data-i18n="calib.dropMax">Drop distance max (mm)</label>
+                <input id="f_dropMax" type="number" step="0.1" />
+              </div>
+              <div class="row gap">
+                <button class="btn ghost" id="btnReloadCfg" data-i18n="act.reload">Reload</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ======== 隐藏：非机位设置功能，保留 DOM 供 JS 绑定 ======== -->
+        <div style="display:none">
+          <!-- 标尺卡已改为整机全局标定（全局设置卡片），隐藏输入仅保留表单/校验链路 -->
+          <input id="f_rulerW" type="number" />
+          <input id="f_rulerH" type="number" />
+          <div class="card">
+            <div class="card-title">Quick Gestures</div>
+            <div class="gesture-grid">
+              <button class="btn tile" id="gPull"><svg viewBox="0 0 24 24"><path d="M12 4v14M6 12l6 6 6-6"/></svg><span>Pull down</span></button>
+              <button class="btn tile" id="gSwipeB"><svg viewBox="0 0 24 24"><path d="M12 20V6M6 12l6-6 6 6"/></svg><span>Swipe up</span></button>
+              <button class="btn tile" id="gSwipeT"><svg viewBox="0 0 24 24"><path d="M12 4v14M6 10l6 6 6-6"/></svg><span>Swipe down</span></button>
+              <button class="btn tile" id="gSwipeL"><svg viewBox="0 0 24 24"><path d="M20 12H6M12 6l-6 6 6 6"/></svg><span>Swipe R</span></button>
+              <button class="btn tile" id="gSwipeR"><svg viewBox="0 0 24 24"><path d="M4 12h14M12 6l6 6-6 6"/></svg><span>Swipe L</span></button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="form-grid">
+              <label>Pixel X</label><input id="mulX" type="number" value="270" />
+              <label>Pixel Y</label><input id="mulY" type="number" value="480" />
+              <label>Count</label><input id="mulCount" type="number" value="10" min="1" />
+              <label>Interval ms</label><input id="mulIntv" type="number" value="500" />
+              <label>Jitter px</label><input id="mulJitter" type="number" value="10" />
+            </div>
+            <button class="btn primary wide" id="btnMulClick">Run repeated tap</button>
+          </div>
+          <div class="card">
+            <div class="hint" id="startHint">start hint</div>
+            <div class="start-grid">
+              <button class="btn tool sm" data-start="上划起点"><span>Swipe up</span><b id="sp-up">--</b></button>
+              <button class="btn tool sm" data-start="下划起点"><span>Swipe down</span><b id="sp-down">--</b></button>
+              <button class="btn tool sm" data-start="左划起点"><span>Swipe L</span><b id="sp-left">--</b></button>
+              <button class="btn tool sm" data-start="右划起点"><span>Swipe R</span><b id="sp-right">--</b></button>
+              <button class="btn tool sm" data-start="下拉起点"><span>Pull</span><b id="sp-pull">--</b></button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="form-grid">
+              <label>From</label><input id="swFrom" value="80, 320" />
+              <label>To</label><input id="swTo" value="80, 90" />
+              <label>Points</label><input id="swPoints" type="number" value="50" min="5" />
+              <label>Profile</label>
+              <select id="swType">
+                <option value="0">Uniform</option><option value="1" selected>Slow→fast</option>
+                <option value="2">Fast→slow</option><option value="3">S-F-S</option><option value="4">Random</option>
+              </select>
+              <label>Overshoot</label><input id="swCbb" type="number" value="0" min="0" max="6" />
+            </div>
+            <button class="btn primary wide" id="btnSwipeCustom">Run swipe</button>
+          </div>
+          <div class="card">
+            <div class="row">
+              <input id="batchGen" placeholder="1,r,3,92" />
+              <button class="btn primary sm" id="btnBatchGen">Generate</button>
+            </div>
+            <div class="hint" id="camBindState">--</div>
+            <div class="row gap">
+              <button class="btn ghost" id="btnCamBind">Bind</button>
+              <button class="btn ghost" id="btnShot">Shot</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MANUAL TEST ============ -->
+      <section class="page" id="page-manual">
+        <div class="page-head">
+          <h1 data-i18n="manual.title">Manual Test</h1>
+          <p class="sub" data-i18n="manual.sub">Run gestures and taps like the original main.exe — each gesture returns to the image centre.</p>
+        </div>
+
+        <div class="manual-grid">
+          <!-- 左：摄像头画面（原版 main.exe 主视图）— 点击画面，机械臂跟随点击 -->
+          <div class="card cam-card manual-cam-card">
+            <div class="card-title row spread">
+              <span data-i18n="manual.camCard">Screen Tap</span>
+              <button class="btn ghost sm" id="mOrientBtn" title="竖屏/横屏显示切换">竖屏</button>
+            </div>
+            <div class="cam-stage" id="mStage">
+              <canvas id="mCanvas" width="540" height="960"></canvas>
+              <div class="cam-crosshair"><span></span><span></span></div>
+              <div class="cam-empty" data-i18n="cam.empty">Camera is off</div>
+            </div>
+            <div class="row spread pxmm">
+              <span id="mPxLabel">PX: (--, --)</span>
+              <span id="mMmLabel">MM: (--, --)</span>
+            </div>
+            <div class="hint" data-i18n="manual.camHint">Click the image — the arm moves there and taps. Switching slots auto-moves to that image centre.</div>
+          </div>
+
+          <!-- 右列 -->
+          <div class="manual-side">
+            <!-- 手势执行（main.exe comboBox_2 + pushButton_11） -->
+            <div class="card">
+              <div class="card-title" data-i18n="manual.gestureCard">Gesture Exec</div>
+              <div class="form-grid">
+                <label data-i18n="manual.gesture">Gesture</label>
+                <select id="manualGesture">
+                  <option value="up" data-i18n="gest.up">Swipe up</option>
+                  <option value="down" data-i18n="gest.down">Swipe down</option>
+                  <option value="left" data-i18n="gest.left">Swipe ←</option>
+                  <option value="right" data-i18n="gest.right">Swipe →</option>
+                  <option value="pull" data-i18n="gest.pull">Pull down</option>
+                </select>
+              </div>
+              <button class="btn primary wide" id="btnManualRun" style="margin-top:10px" data-i18n="manual.run">Run</button>
+              <div class="hint" data-i18n="manual.gestureHint">Reads the slot's swipe-start (mm). After running, the pen returns to the image centre.</div>
+            </div>
+
+            <!-- 手动笔：所有按钮统一尺寸，流式横向排列、满行自动换行 -->
+            <div class="card">
+              <div class="card-title" data-i18n="manual.penCard">Manual Pen</div>
+              <div class="pen-flow">
+                <button class="btn primary pen-btn" id="btnManualTap" data-i18n="manual.tapNow">Tap here</button>
+                <button class="btn ghost pen-btn" id="mPenDown" data-i18n="ctrl.penDown">Pen down</button>
+                <button class="btn ghost pen-btn" id="mPenUp" data-i18n="ctrl.penUp">Pen up</button>
+                <button class="btn ghost pen-btn" id="mCentre" data-i18n="manual.centre">Back to centre</button>
+                <button class="btn ghost pen-btn" id="mVerify" title="Tap image centre pixel to verify calibration">⌖ <span data-i18n="manual.verify">校准验证</span></button>
+                <button class="btn ghost pen-btn navkey-btn" data-navkey="back键坐标___">⌖ Back</button>
+                <button class="btn ghost pen-btn navkey-btn" data-navkey="home键坐标___">⌖ Home</button>
+                <button class="btn ghost pen-btn navkey-btn" data-navkey="menu键坐标___">⌖ Menu</button>
+                <button class="btn ghost pen-btn navkey-btn" data-navkey="__killAll__">⌖ <span data-i18n="script.killall">后台全杀</span></button>
+              </div>
+              <div class="hint" data-i18n="manual.navkeyHint">Taps the calibrated nav-key pixel; arm returns to the image centre afterwards. Set coordinates in Script Parameters.</div>
+              <div class="hint" data-i18n="manual.penHint">Tap here = pen down/up at the current position.</div>
+            </div>
+
+            <!-- 机位快速切换（原版底部 1-10 快捷键） -->
+            <div class="card manual-slot-card">
+              <div class="card-title"><span data-i18n="manual.slotCard">Quick Slots</span> <span class="pos-badge" id="manualSlot" style="min-width:52px">#--</span></div>
+              <div class="slot-quick" id="manualSlots"></div>
+              <div class="hint" data-i18n="manual.slotHint">One click switches slot, reloads its calibration and moves the arm to that image centre.</div>
+            </div>
+          </div>
+
+          <!-- 右列：文字输入（原文字输入页内容合并至此） -->
+          <div class="manual-io">
+            <div class="card">
+              <div class="card-title" data-i18n="input.text">Text to type</div>
+              <textarea id="typeText" rows="4" placeholder="Hello / 你好、世界 123"></textarea>
+              <label class="check"><input type="checkbox" id="switchNum" checked /><span data-i18n="input.switchNum">Auto switch numeric layout for digits</span></label>
+              <div class="row gap">
+                <button class="btn primary" id="btnType" data-i18n="input.type">Type via arm</button>
+                <button class="btn ghost" id="btnKbOverlay" data-i18n="input.kbOverlay">Key overlay</button>
+                <button class="btn ghost" id="btnClearText" data-i18n="act.clear">Clear</button>
+              </div>
+              <div class="hint" data-i18n="input.hint">Requires Kafan IME (卡饭输入法) focused on the phone and the keyboard rect calibrated.</div>
+            </div>
+            <div class="card">
+              <div class="card-title" data-i18n="input.preview">Keystroke Preview</div>
+              <div class="kbd-preview" id="kbdPreview">
+                <div class="kbd-row" id="kbRow1"></div>
+                <div class="kbd-row" id="kbRow2"></div>
+                <div class="kbd-row" id="kbRow3"></div>
+                <div class="kbd-row" id="kbRow4"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ KEYBOARD CONFIG（自定义输入法键位映射） ============ -->
+      <section class="page" id="page-kbconfig">
+        <div class="page-head">
+          <h1 data-i18n="kbc.title">键盘输入配置</h1>
+          <p class="sub" data-i18n="kbc.sub">为手机输入法逐键绑定点击位置——支持任何语言、任何输入法。绑定后「输入文字」按你的映射逐键点击。</p>
+        </div>
+        <div class="manual-grid">
+          <!-- 左：摄像头画面取点 -->
+          <div class="card cam-card manual-cam-card">
+            <div class="card-title" data-i18n="kbc.camCard">画面取点</div>
+            <div class="cam-stage" id="kbStage">
+              <canvas id="kbCanvas" width="540" height="960"></canvas>
+              <div class="cam-crosshair"><span></span><span></span></div>
+              <div id="kbSelRect"></div>
+              <div class="cam-empty" data-i18n="cam.empty">Camera is off</div>
+            </div>
+            <div class="row spread pxmm">
+              <span id="kbPxLabel">PX: (--, --)</span>
+              <span id="kbMmLabel">MM: (--, --)</span>
+            </div>
+            <div class="hint" id="kbcHint" data-i18n="kbc.camHint">先点右侧「绑定位置」，再在手机键盘画面上点该字符对应键的位置。</div>
+          </div>
+          <!-- 右列：绑定与保存 -->
+          <div class="manual-side">
+            <!-- 机位快速切换（与手动测试页同源） -->
+            <div class="card manual-slot-card">
+              <div class="card-title"><span data-i18n="manual.slotCard">Quick Slots</span> <span class="pos-badge" id="kbSlotBadge" style="min-width:52px">#--</span></div>
+              <div class="slot-quick" id="kbSlots"></div>
+              <div class="hint" data-i18n="manual.slotHint">One click switches slot, reloads its calibration and moves the arm to that image centre.</div>
+            </div>
+            <div class="card">
+              <div class="card-title" data-i18n="kbc.charsCard">字符键位</div>
+              <div class="row gap">
+                <input id="kbcChar" class="kbc-char-input" maxlength="1" placeholder="a / 5 / 你">
+                <button class="btn primary" id="btnKbcBindChar" data-i18n="kbc.bind">绑定位置</button>
+              </div>
+              <div class="kbc-chips" id="kbcChars"></div>
+              <div class="hint" id="kbcCharsEmpty" data-i18n="kbc.empty">尚未绑定任何字符</div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span data-i18n="kbc.pagesCard">切页键位</span>
+                <button class="btn ghost" id="btnKbcPageAdd" data-i18n="kbc.pageAdd">+ 添加切页</button>
+              </div>
+              <div id="kbcPages"></div>
+              <div class="hint" data-i18n="kbc.pageHint">数字/符号等键盘子页：绑定「切换/返回」按钮后绑定该页字符。输入时自动先点切换按钮、点完该页字符后点返回按钮回主页。</div>
+            </div>
+          </div>
+          <!-- 第三列：特殊键 + 键盘区域 + 测试保存 -->
+          <div class="manual-io">
+            <div class="card">
+              <div class="card-title" data-i18n="kbc.specialCard">特殊键</div>
+              <div class="kbc-special" id="kbcSpecials"></div>
+              <div class="hint" data-i18n="kbc.specialHint">「数字/字母切换」用于输入数字前自动切到数字键盘页。</div>
+            </div>
+            <div class="card">
+              <div class="card-title" data-i18n="kbc.rectCard">键盘区域（跨机位适配）</div>
+              <div class="row gap">
+                <button class="btn ghost" id="btnKbcRect" data-i18n="kbc.rectBtn">框选键盘区域</button>
+                <button class="btn ghost" id="btnKbcRectClear" data-i18n="kbc.rectClear">清除</button>
+              </div>
+              <div class="hint" id="kbcRectInfo" data-i18n="kbc.rectNone">未框选</div>
+              <div class="hint" data-i18n="kbc.rectHint">框选键盘在画面中的区域后，其他机位只需框选自己的键盘区域，即可按本机位映射比例换算点击，无需逐键重绑。</div>
+            </div>
+            <div class="card">
+              <div class="card-title" data-i18n="kbc.testCard">测试与保存</div>
+              <textarea id="kbcTestText" rows="2" placeholder="Test 123"></textarea>
+              <div class="row gap">
+                <button class="btn ghost" id="btnKbcTest" data-i18n="kbc.testRun">测试输入</button>
+                <button class="btn primary" id="btnKbcSave" data-i18n="kbc.save">保存到机位</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SCRIPT RECORDER ============ -->
+      <section class="page" id="page-record">
+        <div class="page-head">
+          <h1 data-i18n="rec.title">Script Recorder</h1>
+          <p class="sub" data-i18n="rec.sub">Record every phone tap with its interval, then play the script back on selected slots.</p>
+        </div>
+
+        <div class="rec-layout">
+          <!-- 左：录制相机 -->
+          <div class="card rec-cam-card">
+            <div class="cam-toolbar">
+              <span class="rec-cam-title" data-i18n="rec.feed">Phone screen</span>
+              <button class="btn ghost sm" id="rOrientBtn" title="竖屏/横屏显示切换">竖屏</button>
+              <span class="rec-badge" id="recBadge"><span class="dot"></span><span data-i18n="rec.idle">Idle</span></span>
+            </div>
+            <div class="cam-stage rec-stage" id="rStage">
+              <canvas id="rCanvas" width="540" height="960"></canvas>
+              <div class="rec-banner" id="recBanner"></div>
+            </div>
+            <div class="cam-coords">
+              <span id="rPxLabel">PX: (--, --)</span>
+              <span id="recCount" data-i18n="rec.taps">Taps: 0</span>
+              <span id="recTime">00:00</span>
+            </div>
+            <div class="hint" data-i18n="rec.feedHint">Pick a slot, press Record, then tap the phone screen on the feed. Every tap and the gap between taps is saved.</div>
+          </div>
+
+          <!-- 右：控制栏 -->
+          <div class="rec-side">
+            <!-- 录制机位 -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="rec.recordSlot">Record slot</div>
+              <div class="slot-quick" id="recSlots"></div>
+            </div>
+
+            <!-- 录制控制 -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="rec.control">Recording</div>
+              <div class="rec-name-row">
+                <input type="text" id="recName" class="inp" data-i18n-ph="rec.namePh" placeholder="Script name" maxlength="80" />
+              </div>
+              <div class="rec-mode-row">
+                <span class="rec-pick-label" data-i18n="rec.mode">Tap mode</span>
+                <div class="seg-group" id="recModeSeg">
+                  <button class="seg-btn active" data-mode="tap" data-i18n="rec.modeTap">Single</button>
+                  <button class="seg-btn" data-mode="dbl" data-i18n="rec.modeDbl">Double</button>
+                </div>
+              </div>
+              <div class="rec-ctl-row">
+                <button class="btn ghost" id="btnRecNew" data-i18n="rec.new">New</button>
+                <button class="btn primary" id="btnRecStart" data-i18n="rec.start">Start recording</button>
+                <button class="btn danger" id="btnRecStop" disabled data-i18n="rec.stop">Stop</button>
+                <button class="btn primary" id="btnRecSave" disabled data-i18n="rec.save">Save</button>
+              </div>
+            </div>
+
+            <!-- 录制日志 -->
+            <div class="card rec-card">
+              <div class="card-title"><span data-i18n="rec.log">Record log</span></div>
+              <div class="log-view rec-log" id="recLog"></div>
+            </div>
+
+            <!-- 脚本执行 -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="rec.runCard">Run scripts</div>
+              <div class="rec-pick-zone">
+                <div class="rec-pick-col">
+                  <span class="rec-pick-label" data-i18n="rec.runSlots">Slots (in order)</span>
+                  <div class="rec-check-list" id="runSlots"></div>
+                </div>
+                <div class="rec-pick-col">
+                  <span class="rec-pick-label" data-i18n="rec.runScripts">Scripts (multi)</span>
+                  <div class="rec-check-list" id="runScripts"></div>
+                </div>
+              </div>
+              <div class="rec-speed-row">
+                <span class="rec-pick-label" data-i18n="rec.speed">Playback speed (interval only)</span>
+                <div class="seg-group" id="speedSeg">
+                  <button class="seg-btn active" data-speed="1">1×</button>
+                  <button class="seg-btn" data-speed="2">2×</button>
+                  <button class="seg-btn" data-speed="3">3×</button>
+                  <button class="seg-btn" data-speed="5">5×</button>
+                </div>
+              </div>
+              <div class="rec-ctl-row">
+                <button class="btn primary wide" id="btnRunExec" data-i18n="rec.execute">Execute</button>
+                <button class="btn danger" id="btnRunAbort" disabled data-i18n="rec.abort">Abort</button>
+              </div>
+            </div>
+
+            <!-- 脚本管理 -->
+            <div class="card rec-card">
+              <div class="card-title">
+                <span data-i18n="rec.mgr">Script manager</span>
+                <button class="btn ghost xs" id="btnMgrNew" data-i18n="rec.mgrNew">New script</button>
+              </div>
+              <div class="rec-script-list" id="scriptList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SCRIPT MAKER ============ -->
+      <section class="page" id="page-maker">
+        <div class="page-head">
+          <h1 data-i18n="mk.title">Script Maker</h1>
+          <p class="sub" data-i18n="mk.sub">Visual step editor: tap / long-press / swipe / OCR / find-image with branches, loops and variables — executed by the arm with camera vision.</p>
+        </div>
+
+        <div class="rec-layout" id="mkLayout">
+          <!-- 左：制作相机 -->
+          <div class="card rec-cam-card">
+            <div class="cam-toolbar">
+              <span class="rec-cam-title" data-i18n="mk.feed">Phone screen</span>
+              <button class="btn ghost sm" id="mkOrientBtn" title="竖屏/横屏显示切换">竖屏</button>
+              <span class="rec-badge" id="mkBadge"><span class="dot"></span><span data-i18n="mk.idle">Idle</span></span>
+            </div>
+            <div class="cam-stage rec-stage" id="mkStage">
+              <canvas id="mkCanvas" width="540" height="960"></canvas>
+              <div class="rec-banner" id="mkBanner"></div>
+            </div>
+            <div class="cam-coords">
+              <span id="mkPxLabel">PX: (--, --)</span>
+              <span id="mkCount" data-i18n="rec.taps">Taps: 0</span>
+              <span id="mkTime">00:00</span>
+            </div>
+            <div class="hint" data-i18n="mk.feedHint">Pick a slot, press Start making, then tap / long-press / drag on the feed. Every action is added as an editable step.</div>
+          </div>
+
+          <!-- 右：控制栏 -->
+          <div class="rec-side">
+            <!-- 制作机位（单选） -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="mk.slotCard">Make slot</div>
+              <div class="slot-quick" id="mkSlots"></div>
+            </div>
+
+            <!-- 制作控制 -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="mk.control">Making</div>
+              <div class="rec-name-row">
+                <input type="text" id="mkName" class="inp" data-i18n-ph="rec.namePh" placeholder="Script name" maxlength="80" />
+              </div>
+              <div class="rec-ctl-row">
+                <button class="btn ghost" id="btnMkNew" data-i18n="rec.new">New</button>
+                <button class="btn primary" id="btnMkStart" data-i18n="mk.start">Start making</button>
+                <button class="btn danger" id="btnMkStop" disabled data-i18n="mk.stop">Stop making</button>
+                <button class="btn primary" id="btnMkSave" disabled data-i18n="rec.save">Save</button>
+              </div>
+            </div>
+
+            <!-- 添加步骤 -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="mk.addCard">Add step</div>
+              <div class="mk-add-grid" id="mkAddGrid">
+                <button class="btn tool sm" data-mkadd="tap" data-i18n="mk.tTap">Click</button>
+                <button class="btn tool sm" data-mkadd="longPress" data-i18n="mk.tLong">Long press</button>
+                <button class="btn tool sm" data-mkadd="swipe" data-i18n="mk.tSwipe">Swipe</button>
+                <button class="btn tool sm" data-mkadd="inputText" data-i18n="mk.tInput">Input text</button>
+                <button class="btn tool sm" data-mkadd="navKey" data-i18n="mk.tNav">Nav key</button>
+                <button class="btn tool sm" data-mkadd="wait" data-i18n="mk.tWait">Wait</button>
+                <button class="btn tool sm" data-mkadd="findImg" data-i18n="mk.tImg">Find image</button>
+                <button class="btn tool sm" data-mkadd="findText" data-i18n="mk.tText">Find text</button>
+                <button class="btn tool sm" data-mkadd="aiAction" data-i18n="mk.tAI">AI 自动</button>
+                <button class="btn tool sm" data-mkadd="if" data-i18n="mk.tIf">If / else</button>
+                <button class="btn tool sm" data-mkadd="loop" data-i18n="mk.tLoop">Loop</button>
+                <button class="btn tool sm" data-mkadd="setVar" data-i18n="mk.tVar">Set variable</button>
+              </div>
+            </div>
+
+            <!-- 步骤树 -->
+            <div class="card rec-card">
+              <div class="card-title">
+                <span data-i18n="mk.stepsCard">Steps</span>
+                <span class="tag" id="mkStepCount">0</span>
+                <div style="margin-left:auto;display:flex;gap:6px;">
+                  <button id="btnMkRunAll" class="btn tool" style="padding:4px 12px;font-size:11.5px;">▶ 运行全部</button>
+                  <button id="btnMkStopRun" class="btn tool" style="padding:4px 12px;font-size:11.5px;display:none;">■ 停止</button>
+                </div>
+              </div>
+              <div class="mk-step-list" id="mkStepList"></div>
+            </div>
+
+            <!-- 脚本管理 -->
+            <div class="card rec-card">
+              <div class="card-title">
+                <span data-i18n="rec.mgr">Script manager</span>
+                <button class="btn ghost xs" id="btnMkMgrImport" data-i18n="mk.import">Import recorded</button>
+              </div>
+              <div class="rec-script-list" id="mkScriptList"></div>
+            </div>
+
+            <!-- 执行 -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="mk.runCard">Run made scripts</div>
+              <div class="rec-pick-zone">
+                <div class="rec-pick-col">
+                  <span class="rec-pick-label" data-i18n="rec.runSlots">Slots (in order)</span>
+                  <div class="rec-check-list" id="mkRunSlots"></div>
+                </div>
+                <div class="rec-pick-col">
+                  <span class="rec-pick-label" data-i18n="mk.runScripts">Made scripts (multi)</span>
+                  <div class="rec-check-list" id="mkRunScripts"></div>
+                </div>
+              </div>
+              <div class="rec-speed-row">
+                <span class="rec-pick-label" data-i18n="mk.regionPolicy">Search region policy</span>
+                <div class="seg-group" id="mkRegionSeg">
+                  <button class="seg-btn active" data-region="auto" data-i18n="mk.rgAuto">Auto</button>
+                  <button class="seg-btn" data-region="always" data-i18n="mk.rgAlways">As saved</button>
+                  <button class="seg-btn" data-region="full" data-i18n="mk.rgFull">Full frame</button>
+                </div>
+              </div>
+              <div class="rec-ctl-row">
+                <button class="btn primary wide" id="btnMkRunExec" data-i18n="rec.execute">Execute</button>
+                <button class="btn danger" id="btnMkRunAbort" disabled data-i18n="rec.abort">Abort</button>
+              </div>
+              <div class="log-view rec-log" id="mkLog"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ AI TASKS（视觉代理：看手机画面 → 决定点击/滑动/输入 → 机械臂执行） ============ -->
+      <section class="page" id="page-aitask">
+        <div class="page-head">
+          <h1 data-i18n="at.title">AI Tasks</h1>
+          <p class="sub" data-i18n="at.sub">Describe what you want in natural language. The AI watches the phone screen through the camera and drives the arm to tap / swipe / type, one visual decision at a time. Chain multiple steps that run in order.</p>
+        </div>
+
+        <div class="rec-layout" id="atLayout">
+          <!-- 左：相机画面 -->
+          <div class="card rec-cam-card">
+            <div class="cam-toolbar">
+              <span class="rec-cam-title" data-i18n="at.feed">Phone screen (AI view)</span>
+              <button class="btn ghost sm" id="btnAtInspect" data-i18n="at.inspect">Inspect elements</button>
+              <span class="rec-badge" id="atBadge"><span class="dot"></span><span data-i18n="at.idle">Idle</span></span>
+            </div>
+            <div class="cam-stage rec-stage" id="atStage">
+              <canvas id="atCanvas" width="540" height="960"></canvas>
+              <div class="rec-banner" id="atBanner"></div>
+            </div>
+            <div class="cam-coords">
+              <span id="atIter" data-i18n="at.iter">Round: 0</span>
+              <span id="atSlotLabel">--</span>
+              <span id="atPxLabel">PX: (--, --)</span>
+            </div>
+            <div class="hint" data-i18n="at.feedHint">The crosshair/circle shows exactly where the AI is about to tap. Keep the phone screen on and the keyboard ready if the task needs typing.</div>
+          </div>
+
+          <!-- 右：机位 + 对话 + 多步骤 -->
+          <div class="rec-side">
+            <!-- 机位 -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="at.slotCard">Camera position</div>
+              <div class="slot-quick" id="atSlots"></div>
+            </div>
+
+            <!-- AI 对话（单任务即时执行） -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="at.chatCard">Talk to AI</div>
+              <div class="at-chat" id="atChat"></div>
+              <div class="at-input-row">
+                <textarea id="atInput" class="inp at-input" rows="2" data-i18n-ph="at.inputPh" placeholder="e.g. Open Messages and send 1234 to 10086"></textarea>
+              </div>
+              <div class="rec-ctl-row">
+                <button class="btn primary wide" id="btnAtSend" data-i18n="at.send">Send &amp; run</button>
+                <button class="btn danger" id="btnAtStop" disabled data-i18n="rec.abort">Stop</button>
+              </div>
+            </div>
+
+            <!-- 多步骤任务 -->
+            <div class="card rec-card">
+              <div class="card-title" data-i18n="at.stepsCard">Multi-step task</div>
+              <div class="at-steps" id="atSteps"></div>
+              <div class="at-step-actions">
+                <button class="btn ghost sm" id="btnAtAddStep">+ <span data-i18n="at.addStep">Add step</span></button>
+                <button class="btn primary sm" id="btnAtRunAll" data-i18n="at.runAll">Run all steps</button>
+                <button class="btn danger sm" id="btnAtAbortAll" disabled data-i18n="rec.abort">Stop</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CALIBRATION (已合并到 Dashboard，保留 section 但隐藏，兼容历史锚点) ============ -->
+      <section class="page" id="page-calib" style="display:none">
+      </section>
+
+      <!-- ============ AI CONFIG ============ -->
+      <section class="page" id="page-ai">
+        <div class="page-head">
+          <h1 data-i18n="ai.title">AI 配置 · 多模态大模型</h1>
+          <p class="sub" data-i18n="ai.sub">选择视觉智能体供应商 —— 用于 AI 自动配置机位、识别画面元素、检测输入法、AI 任务自动点击。三家共用同一套识别能力，切换即用，无需重新配置。</p>
+        </div>
+        <div class="dash-grid">
+          <div class="card" style="grid-column:1/-1;">
+            <div class="card-title" data-i18n="ai.providerTitle">AI 供应商设置</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;align-items:start;">
+              <label style="grid-column:1/-1;">
+                <span data-i18n="ai.providerLabel">AI 供应商（点选切换）</span>
+                <div id="aiProvider" class="btn-group ai-provider-group" role="radiogroup">
+                  <button type="button" class="btn tool sm" data-provider="google">Google Gemini</button>
+                  <button type="button" class="btn tool sm" data-provider="qwen" data-i18n="ai.qwen">阿里云 · 通义千问 Qwen-VL</button>
+                </div>
+              </label>
+              <label style="grid-column:1/-1;">
+                <span data-i18n="ai.apiKey">API Key</span>
+                <input type="password" id="aiApiKey" data-i18n-ph="ai.apiKeyPh" placeholder="Paste your API key for the selected provider" style="width:100%;" />
+              </label>
+              <label>
+                <span data-i18n="ai.model">模型（可从下拉选择或手动填写）</span>
+                <input type="text" id="aiModel" list="aiModelList" placeholder="model id" style="width:100%;" />
+                <datalist id="aiModelList"></datalist>
+              </label>
+              <label>
+                <span data-i18n="ai.temp">识别温度 (0-2，建议 0.2)</span>
+                <input type="number" id="aiTemp" value="0.2" step="0.1" min="0" max="2" />
+              </label>
+              <label style="grid-column:1/-1;">
+                <span data-i18n="ai.baseUrl">接口地址 Base URL（一般无需修改）</span>
+                <input type="text" id="aiBaseURL" style="width:100%;" />
+              </label>
+              <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;">
+                <button id="aiTest" class="btn primary" data-i18n="ai.test">测试连接</button>
+                <button id="aiSave" class="btn" data-i18n="ai.save">保存配置</button>
+                <span id="aiStatus" style="font-size:12px;color:var(--muted);"></span>
+              </div>
+              <div id="aiProviderNote" style="grid-column:1/-1;font-size:12px;color:var(--accent);line-height:1.7;"></div>
+              <div id="aiHelpBlock" style="grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.7;border-top:1px dashed var(--stroke);padding-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LOGS ============ -->
+      <section class="page" id="page-logs">
+        <div class="page-head">
+          <h1 data-i18n="logs.title">Activity Log</h1>
+          <p class="sub" data-i18n="logs.sub">Engine telemetry and UI events.</p>
+        </div>
+        <div class="card log-card">
+          <div class="row spread">
+            <div class="row">
+              <button class="btn ghost sm" id="btnCopyLog" data-i18n="logs.copy">Copy</button>
+            </div>
+            <button class="btn ghost sm" id="btnClearLog" data-i18n="act.clear">Clear</button>
+          </div>
+          <div class="log-view" id="logView"></div>
+        </div>
+      </section>
+
+      <!-- ============ HELP 使用帮助 ============ -->
+      <section class="page" id="page-help">
+        <div class="page-head">
+          <h1 data-i18n="help.title">User Guide</h1>
+          <p class="sub" data-i18n="help.sub">Every page and area of this software, explained.</p>
+        </div>
+        <div class="card help-card" id="helpBody"></div>
+      </section>
+
+      <!-- ============ DEV Bug反馈 · 二次开发 ============ -->
+      <section class="page" id="page-dev">
+        <div class="page-head">
+          <h1 data-i18n="dev.title">Bugs &amp; Custom Development</h1>
+          <p class="sub" data-i18n="dev.sub">Feedback and feature customization for ArmPilot Control.</p>
+        </div>
+        <div class="card dev-card">
+          <p class="dev-body" data-i18n="dev.body"></p>
+          <p class="dev-body" data-i18n="dev.price"></p>
+          <div class="dev-contact-cap" data-i18n="dev.contact"></div>
+          <div class="dev-links">
+            <button class="btn primary dev-link" id="btnDevTg">
+              <svg viewBox="0 0 24 24" class="dev-ico"><path d="M21.9 4.6L19 19.3c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.6 7c.4-.3-.1-.5-.6-.2L8 13.2l-4.4-1.4c-1-.3-1-1 .2-1.4l17-6.6c.8-.3 1.5.2 1.1 1.4z" fill="currentColor" stroke="none"/></svg>
+              <span>ArmPilot Control</span>
+            </button>
+            <button class="btn primary dev-link wa" id="btnDevWa">
+              <svg viewBox="0 0 24 24" class="dev-ico"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.5 14.1c-.2.7-1.3 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-2.9-1.3-4.8-4.2-5-4.4-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.2-.3.5-.3.7-.3h.5c.2 0 .4-.1.6.4l.9 2.1c.1.2.1.4 0 .6l-.4.6c-.1.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.4 0 .1 0 .7-.2 1.4z" fill="currentColor" stroke="none"/></svg>
+              <span>ArmPilot Control</span>
+            </button>
+          </div>
+          <p class="dev-note" data-i18n="dev.note"></p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toasts"></div>
+
+  <!-- 修改画面分辨率弹窗 -->
+  <div class="modal-mask" id="frameModal">
+    <div class="modal-box">
+      <div class="modal-title" data-i18n="frame.title">修改画面分辨率（像素坐标系）</div>
+      <div class="modal-sub" data-i18n="frame.sub">画面旋转后的工作宽高，像素↔毫米换算以此为基准。竖屏一般为 540 × 960。</div>
+      <div class="modal-form">
+        <label data-i18n="frame.w">画面宽 (px)</label>
+        <input id="frameW" type="number" min="1" step="1" />
+        <label data-i18n="frame.h">画面高 (px)</label>
+        <input id="frameH" type="number" min="1" step="1" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="frameCancel" data-i18n="frame.cancel">取消</button>
+        <button class="btn primary" id="frameOk" data-i18n="frame.ok">确定</button>
+      </div>
+    </div>
+  </div>
+  <!-- 删除机位确认弹窗 -->
+  <div class="modal-mask" id="delModal">
+    <div class="modal-box">
+      <div class="modal-title" data-i18n="del.title">删除机位</div>
+      <div class="modal-sub" id="delMsg"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="btnDelCancel" data-i18n="frame.cancel">取消</button>
+        <button class="btn danger" id="btnDelOk" data-i18n="del.ok">删除</button>
+      </div>
+    </div>
+  </div>
+  <!-- 通用确认弹窗（支持多语言） -->
+  <div class="modal-mask" id="confirmModal">
+    <div class="modal-box">
+      <div class="modal-title" id="confirmTitle"></div>
+      <div class="modal-sub" id="confirmMsg" style="white-space:pre-line;"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="btnConfirmCancel" data-i18n="frame.cancel">取消</button>
+        <button class="btn primary" id="btnConfirmOk" data-i18n="frame.ok">确定</button>
+      </div>
+    </div>
+  </div>
+  <!-- AI 扫描布局审查弹窗 -->
+  <div class="modal-mask" id="aiLayoutModal">
+    <div class="modal-box" style="width:min(680px,94vw)">
+      <div class="modal-title" data-i18n="ai.layoutTitle">扫描布局审查</div>
+      <div class="modal-sub" id="aiLayoutSub" style="margin-bottom:10px;"></div>
+      <div style="text-align:center;margin-bottom:12px;">
+        <img id="aiLayoutImg" style="max-width:100%;max-height:60vh;border-radius:10px;border:1px solid var(--stroke-strong);background:#0d1322;" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="btnAiLayoutCancel" data-i18n="frame.cancel">取消</button>
+        <button class="btn primary" id="btnAiLayoutOk">确认并继续精扫</button>
+      </div>
+    </div>
+  </div>
+  <!-- 新建机位弹窗（输入编号，重复校验） -->
+  <div class="modal-mask" id="newModal">
+    <div class="modal-box">
+      <div class="modal-title" data-i18n="new.title">新建机位</div>
+      <div class="modal-sub" data-i18n="new.sub">输入要创建的手机机位编号（1-10，最多 10 个机位）</div>
+      <div class="modal-actions">
+        <input id="newSlotInput" type="number" min="1" max="10" placeholder="1-10" style="width:100%" />
+      </div>
+      <div class="modal-err" id="newSlotErr"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="btnNewCancel" data-i18n="frame.cancel">取消</button>
+        <button class="btn primary" id="btnNewOk" data-i18n="new.ok">创建</button>
+      </div>
+    </div>
+  </div>
+  <!-- 脚本编辑器 -->
+  <div class="modal-mask" id="scriptEditModal">
+    <div class="modal-box" style="width:min(720px, 94vw)">
+      <div class="modal-title" data-i18n="rec.editTitle">Edit script</div>
+      <div class="modal-actions">
+        <input id="seName" type="text" class="inp" maxlength="80" style="width:100%" data-i18n-ph="rec.namePh" placeholder="Script name" />
+      </div>
+      <div class="se-table-wrap">
+        <table class="se-table">
+          <thead>
+            <tr><th>#</th><th data-i18n="rec.type">Type</th><th>X</th><th>Y</th><th>X2</th><th>Y2</th><th data-i18n="rec.delayMs">Delay (ms)</th><th></th></tr>
+          </thead>
+          <tbody id="seTbody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="seAddRow" data-i18n="rec.addStep">+ Add step</button>
+      </div>
+      <div class="modal-err" id="seErr"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="seCancel" data-i18n="frame.cancel">Cancel</button>
+        <button class="btn primary" id="seSave" data-i18n="rec.save">Save</button>
+      </div>
+    </div>
+  </div>
+  <!-- 制作步骤编辑弹窗（表单由 app.js 动态生成） -->
+  <div class="modal-mask" id="mkStepModal">
+    <div class="modal-box" style="width:min(450px, 46vw)">
+      <div class="modal-title" id="mkStepTitle">Edit step</div>
+      <div class="mk-form" id="mkStepForm"></div>
+      <div class="modal-err" id="mkStepErr"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="mkStepCancel" data-i18n="frame.cancel">Cancel</button>
+        <button class="btn primary" id="mkStepOk" data-i18n="frame.ok">OK</button>
+      </div>
+    </div>
+  </div>
+  <!-- 导入录制脚本弹窗 -->
+  <div class="modal-mask" id="mkImportModal">
+    <div class="modal-box" style="width:min(520px, 94vw)">
+      <div class="modal-title" data-i18n="mk.importTitle">Import recorded script</div>
+      <div class="modal-sub" data-i18n="mk.importSub">Double taps become two click steps; swipes become swipe steps; every gap becomes a wait step.</div>
+      <div class="modal-actions">
+        <select id="mkImportSel" style="width:100%"></select>
+      </div>
+      <div class="modal-err" id="mkImportErr"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="mkImportCancel" data-i18n="frame.cancel">Cancel</button>
+        <button class="btn primary" id="mkImportOk" data-i18n="mk.importDo">Import</button>
+      </div>
+    </div>
+  </div>
+  <!-- 语言编辑器：修改任意语言的任意词条，覆盖保存到 localStorage -->
+  <div class="modal-mask" id="langEditModal">
+    <div class="modal-box le-box">
+      <div class="modal-title" id="leTitle">语言编辑 · Language Editor</div>
+      <div class="modal-sub" id="leSub"></div>
+      <div class="le-toolbar">
+        <select id="leLang" class="chip"></select>
+        <input id="leSearch" autocomplete="off">
+        <span id="leCount"></span>
+      </div>
+      <div class="le-body">
+        <table class="le-table">
+          <thead>
+            <tr><th class="le-c-key">Key</th><th>中文</th><th>English</th><th id="leColEdit"></th></tr>
+          </thead>
+          <tbody id="leRows"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="btnLeExport"></button>
+        <button class="btn ghost" id="btnLeReset"></button>
+        <button class="btn ghost" id="btnLeCancel"></button>
+        <button class="btn primary" id="btnLeSave"></button>
+      </div>
+    </div>
+  </div>
+  <video id="rawVideo" style="display:none"></video>
+  <script src="matcher.worker.js?v=20260915b"></script>
+  <!-- 启动器：默认新版模块化源码；?legacy=1 或 localStorage.ap_legacy='1' 回退旧版 app.legacy.js -->
+  <script src="launcher.js?v=20261105a"></script>
+</body>
+</html>
